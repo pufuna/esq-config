@@ -361,6 +361,7 @@
       cell('t_taps', 'На первичной обмотке есть встроенные отпайки для переключения на напряжение ' + ({ 3: '2,85 и 3,15', 6: '5,7 и 6,3', 10: '9,5 и 10,5' }[s.kv]) + ' кВ при повышенном напряжении в питающей сети');
 
       M.apply();
+      if (window.PdfScrub) await window.PdfScrub.scrub(doc);            // скрытое содержимое шаблона и чертежей — из файла (pdfscrub.js)
       const out = await doc.save();
       if (fmt === 'docx') {
         if (!window.TkpDocx) throw new Error('не загружен модуль Word (tkp_docx.js)');
