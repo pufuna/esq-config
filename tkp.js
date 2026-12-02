@@ -177,7 +177,7 @@
       const s = readState();
       if (!s.m) throw new Error('не удалось разобрать маркировку: ' + s.mark);
       const get = u => fetch(u).then(r => { if (!r.ok) throw new Error('Не найден файл ' + u); return r; });
-      const [tpl, GL] = await Promise.all([get('assets/template.pdf').then(r => r.arrayBuffer()), get('assets/glyphs.json').then(r => r.json())]);
+      const [tpl, GL] = await Promise.all([get('assets/template.pdf?v=2').then(r => r.arrayBuffer()), get('assets/glyphs.json').then(r => r.json())]);
       const doc = await PDFDocument.load(tpl);
       const F = makeFonts(GL);
       window.__tkpF = F;
