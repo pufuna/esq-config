@@ -171,6 +171,10 @@ async def main():
         n, t = await tkp()
         check(n > 15 and 'ME800-1120P135' in t(3).replace('- ', '-') and 'REB' in t(3), f'ТКП ME800-R: {n} стр., маркировка на листе 3')
         check('150% в течение 2 секунд' in t(13) and 'Русский, английский' in t(14), 'ТКП ME800-R: характеристики по техописанию R')
+        with pdfplumber.open(io.BytesIO(LAST_PDF['data'])) as pdf:              # дописанный текст — настоящим шрифтом, а не контурами (tkpfonts.js)
+            txt3 = (pdf.pages[3].extract_text() or '').replace('\n', ' ')
+            fonts = {c.get('fontname', '') for c in pdf.pages[3].chars}
+        check('ME800-1120P135' in txt3.replace('А', 'A') and any('Inter-Regular' in f for f in fonts), 'ТКП: маркировка на листе 3 — редактируемый текст (шрифт Inter встроен)')
         with pdfplumber.open(io.BytesIO(LAST_PDF['data'])) as pdf:              # сетка старой таблицы шаблона под схемой цепей управления (pdfscrub.js)
             pg9 = pdf.pages[9]
             grid = [l for l in pg9.lines if (abs(l['x0'] - 373.1) < 0.5 and l['bottom'] - l['top'] > 20) or (l['x1'] - l['x0'] > 100 and 530 < l['top'] < 694)]

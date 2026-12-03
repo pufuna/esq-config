@@ -60,11 +60,12 @@
   | `.mjs` | `text/javascript` |
   | `.webp` | `image/webp` |
   | `.woff2` | `font/woff2` |
+  | `.ttf` | `font/ttf` (шрифты, встраиваемые в ТКП) |
   | `.json` | `application/json` |
 
   - **IIS** — `web.config` из архива уже это делает (лежит рядом с `index.html`).
   - **Apache** — `.htaccess` из архива (нужен `AllowOverride FileInfo`; для заголовков кэша — модуль `mod_headers`).
-  - **nginx** — см. `nginx.conf.example`; в старых версиях допишите `mjs` и `woff2` в `mime.types`.
+  - **nginx** — см. `nginx.conf.example`; в старых версиях допишите `mjs`, `woff2` и `ttf` в `mime.types`.
 - **Чертежи открываются во встроенном окне** на той же странице: заголовок `X-Frame-Options` — не строже `SAMEORIGIN`,
   в CSP (если есть) — `frame-src 'self'`.
 
@@ -153,7 +154,7 @@ worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'
    таблицы нет → войти паролем реестра → только что скачанные ТКП в списке, ссылки на реестр появились.
 6. Разбор ТЗ (© в подвале) → войти → загрузить любое ТЗ в PDF — текст распознаётся.
 7. В браузере F12 → «Консоль»: нет красных ошибок; «Сеть»: нет ответов 404.
-   Частые причины проблем: 404 на `.mjs`/`.woff2`/`.webp` — не настроены типы файлов; ошибки «Content Security Policy» —
+   Частые причины проблем: 404 на `.mjs`/`.woff2`/`.ttf`/`.webp` — не настроены типы файлов; ошибки «Content Security Policy» —
    см. раздел 4; ошибки запросов к `functions.yandexcloud.net` — прокси или `ALLOW_ORIGIN`.
 
 ## 9. Обновление сайта
