@@ -14,6 +14,7 @@
   • форма восстанавливается после перезагрузки страницы;
   • реестр ТКП — только по паролю, ссылки на него видны лишь вошедшим; пауза после неверного пароля, четыре менеджера одновременно скачивают ТКП;
   • сайт работает без CDN (cdn.jsdelivr.net заблокирован — библиотеки берутся из assets/vendor);
+  • НВ ПЧ и НВ УПП: все модели без пустых значений, ТКП в PDF и Word, запись в реестр;
   • в консоли нет ошибок JavaScript.
 """
 import asyncio, functools, http.server, io, json, os, subprocess, sys, threading
@@ -45,6 +46,37 @@ def pdf_pages(data):
     LAST_PDF['data'] = data
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         return len(pdf.pages)
+
+NV_ALL = '''(() => {
+  const ch = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+  const opts = id => [...document.getElementById(id).options].filter(o => !o.disabled).map(o => o.value);
+  const bad = [], n = { c: 0 };
+  const check = () => {
+    try {
+      const s = nvState(); n.c++;
+      if (!s.mark || !s.spec.length || !s.sch) bad.push('empty ' + s.mark);
+      if (s.spec.some(r => r[1] === undefined || r[1] === '' || /undefined|NaN/.test(String(r[1])))) bad.push('spec ' + s.mark + ' ' + JSON.stringify(s.spec.filter(r => r[1] === undefined || r[1] === '' || /undefined|NaN/.test(String(r[1])))));
+      if (/undefined|NaN/.test(s.name + JSON.stringify(s.decode) + document.getElementById('old-result').textContent)) bad.push('text ' + s.mark);
+      if (!s.fig && s.dims) bad.push('fig ' + s.mark);
+      nvTechHtml();
+    } catch (e) { bad.push(String(e)); }
+  };
+  const isPch = !!document.getElementById('variant');
+  for (const se of opts('series')) {
+    ch('series', se);
+    for (const va of isPch ? opts('variant') : ['']) {
+      if (isPch) ch('variant', va);
+      for (const net of opts('net')) {
+        ch('net', net);
+        for (const w of (!isPch && document.getElementById('wiringRow').style.display !== 'none') ? ['line', 'delta'] : ['']) {
+          if (w) ch('wiring', w);
+          for (const p of opts('power')) { ch('power', p); check(); }
+        }
+      }
+    }
+  }
+  return { count: n.c, bad: bad.slice(0, 30), nbad: bad.length };
+})()'''
 
 PCH_CASES = []
 for model, volts in [('ME800', {'T060': ['280', '1250', '1600', '1800', '4500', '8000'], 'T100': ['280', '2650', '2800', '12500']}),
@@ -313,6 +345,26 @@ async def main():
             check(await page.is_hidden('a.reg-link'), 'после выхода ссылка на реестр снова скрыта')
         finally:
             proc.terminate()
+
+        # ---------- НВ ПЧ и НВ УПП ----------
+        for pg_, label, setup, mark in [
+                ('nv_pch.html', 'НВ ПЧ', "(()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};c('series','770');c('variant','std');c('net','4T');c('power','ESQ-770-4T0185G/0220P');c('optProto','dp')})()", 'ESQ-770-4T0185G/0220P'),
+                ('nv_upp.html', 'НВ УПП', "(()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};c('series','gs7');c('net','7T');c('power','ESQ-GS7-7T-018')})()", 'ESQ-GS7-7T-018')]:
+            print(label + ': все модели, ТКП')
+            await page.goto(base + pg_); await page.wait_for_timeout(500)
+            await page.evaluate("localStorage.clear()"); await page.reload(); await page.wait_for_timeout(500)
+            r = await page.evaluate(NV_ALL)
+            check(r['count'] > 50 and not r['bad'], f"{label}: {r['count']} конфигураций без пустых и неопределённых значений" + (f": {r['bad'][:3]}" if r['bad'] else ''))
+            await page.evaluate(setup); await page.fill('#tkpAuthor', 'Иванов И.И.')
+            await page.evaluate("addExtraRow({name:'Шеф-монтаж', qty:1, unit:'усл.'}, true)")
+            n, t = await tkp()
+            check(n >= 10 and mark in t(3) and 'Шеф-монтаж' in t(3), f'{label}: ТКП {n} стр., маркировка и доп. строка на листе 3' + ('' if mark in t(3) and 'Шеф-монтаж' in t(3) else ': ' + t(3)[:300]))
+            if pg_ == 'nv_pch.html': check('Profibus' in t(3), 'НВ ПЧ: плата расширения в таблице предложения')
+            else: check('по запросу' in ' '.join(t(i) for i in range(n)), 'НВ УПП: GS7 690 В — габариты по запросу')
+            text, nsec = await word()
+            check(mark in text and 'Шеф-монтаж' in text, f'{label}: ТКП в Word')
+            reg = await page.evaluate("JSON.parse(localStorage.getItem('esq.registry') || '[]').filter(e => e.mark === '" + mark + "').map(e => e.product + ' ' + e.fmt)")
+            check(len(reg) == 2 and reg[0].startswith(label), f'{label}: ТКП записаны в реестр (PDF и Word): {reg}')
 
         # ---------- расчёт энергосбережения ----------
         print('Расчёт энергосбережения')
