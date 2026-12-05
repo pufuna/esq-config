@@ -11,3 +11,4 @@
 | pdfjs/pdf.min.mjs, pdfjs/pdf.worker.min.mjs | pdfjs-dist (legacy build) | 6.2.108 | Apache-2.0 |
 | jszip.min.js | JSZip | 3.10.1 | MIT / GPLv3 |
 | docx.iife.js | docx | 9.8.1 | MIT |
+| three3d.min.js | three.js + GLTFLoader, OrbitControls, MeshoptDecoder — окно 3D-просмотра корпусов НВ (сборка: tools/nv/three3d_entry.js). Загружается только при открытии просмотра; запасного CDN нет | 0.187.0 | MIT |
