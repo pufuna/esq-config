@@ -113,6 +113,10 @@ async def main():
         page.on('dialog', on_dialog)
 
         async def sel(i, v):
+            if i == 'model':                                   # модель — кнопками (список скрыт)
+                await page.click(f'#modelTabs button[data-m="{v}"]')
+                assert await page.input_value('#model') == v
+                return
             await page.select_option('#' + i, v)
 
         async def word():
