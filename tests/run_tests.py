@@ -17,7 +17,7 @@
   • НВ ПЧ и НВ УПП: все модели без пустых значений, ТКП в PDF и Word, запись в реестр;
   • в консоли нет ошибок JavaScript.
 """
-import asyncio, functools, http.server, io, json, os, subprocess, sys, threading
+import asyncio, functools, http.server, io, json, os, re, subprocess, sys, threading
 
 import pdfplumber
 import docx as pydocx
@@ -32,6 +32,13 @@ fails = []
 def check(cond, msg):
     print(('  ok   ' if cond else '  FAIL ') + msg)
     if not cond: fails.append(msg)
+
+def check_nv_docs():
+    """Все документы, на которые ссылаются серии НВ (docs: [[файл, название]] в nv_data.js), лежат в assets/docs_nv."""
+    src = open(os.path.join(ROOT, 'nv_data.js'), encoding='utf-8').read()
+    files = set(re.findall(r"\['([^'\s]+\.(?:pdf|xml|gsd))',\s*'", src))
+    miss = sorted(f for f in files if not os.path.exists(os.path.join(ROOT, 'assets', 'docs_nv', f)))
+    check(len(files) >= 20 and not miss, 'НВ: документы для скачивания на месте (%d файлов)%s' % (len(files), ' — нет: ' + ', '.join(miss) if miss else ''))
 
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -377,6 +384,7 @@ async def main():
         await page.goto(base + await page.get_attribute('#toConf', 'href')); await page.wait_for_timeout(700)
         check(await page.input_value('#power') == '1000', 'переход в конфигуратор с подбором по двигателю')
 
+        check_nv_docs()
         check(not errors, 'нет ошибок JavaScript' + (': ' + '; '.join(errors[:3]) if errors else ''))
         await browser.close()
 
