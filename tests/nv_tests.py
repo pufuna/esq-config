@@ -261,10 +261,10 @@ async def run(page, base, check, tkp, word, last_pdf):
                     await page.mouse.move(p['x'], p['y']); await page.wait_for_timeout(60)
                     t = await page.evaluate(tip)
                     if t: seen.add(t.split(' мм')[0])
-                await page.mouse.move(bb['x'] + 5, bb['y'] + 5); await page.wait_for_timeout(60)
+                await page.mouse.move(bb['x'] + 5, bb['y'] + 5); await page.wait_for_timeout(300)
                 fill = await page.evaluate("getComputedStyle(document.getElementById('v3dHoles')).backgroundColor")
-                check(n >= 5 and not pts0 and 'Ø 6,5' in seen and fill == 'rgb(255, 255, 255)' and not await page.evaluate(tip),
-                      f'НВ ПЧ: окно 3D — отверстия: диаметр при наведении в режиме «Отверстия» ({n} шт., видно: {", ".join(sorted(seen))}; кнопка {fill})')
+                check(n >= 5 and not pts0 and 'Ø 6,5' in seen and fill == 'rgb(213, 236, 238)' and not await page.evaluate(tip),
+                      f'НВ ПЧ: окно 3D — отверстия: диаметр при наведении в режиме «Отверстия» ({n} шт., видно: {", ".join(sorted(seen))}; нажатая кнопка выделена: {fill})')
                 await page.click('#v3dHoles')
             await page.keyboard.press('Escape')
             check(await page.evaluate("document.querySelector('.v3d-back').hidden"), 'НВ ПЧ: окно 3D закрывается по Esc')
@@ -274,6 +274,11 @@ async def run(page, base, check, tkp, word, last_pdf):
               for(const k in N.UPP)for(const m of N.UPP[k].models){const r=N.model3d(k,m);if(r){u.add(r.view);u.add(r.view.replace(".glb",".json"));if(r.zip)u.add(r.url)}}
               for(const x of u){const r=await fetch(x,{method:'HEAD'});if(!r.ok)bad.push(x)}return [u.size,bad]})()""")
             check(miss[0] > 80 and not miss[1], f'НВ: 3D-модели и файлы предпросмотра на месте ({miss[0]} файлов)' + (f': нет {miss[1][:4]}' if miss[1] else ''))
+            # корпуса ESQ-230 18,5–200 кВт построены по рисунку: диаметры отверстий не известны — в окне 3D не показываются
+            import json as _json
+            gen = [f for f in glob.glob(os.path.join(ROOT, 'assets/nv/3d/view/ESQ-230_4T_*.json'))]
+            bad = [os.path.basename(f) for f in gen if _json.load(open(f)).get('holes')]
+            check(len(gen) == 7 and not bad, f'НВ: ESQ-230 18,5–200 кВт — без диаметров отверстий ({len(gen)} моделей)' + (f': есть у {bad}' if bad else ''))
             # GS9: габариты по руководству (разд. 4) и 3D-модель только того же корпуса
             g9 = await page.evaluate("""(()=>{const N=window.NV,f=k=>N.UPP.gs9.models.find(m=>m.kw[0]===k),r=k=>{const x=N.model3d('gs9',f(k));return x?x.view.split('/').pop():null};
               return [f(185).dims.join('x'), f(200).dims.join('x'), f(400).dims.join('x'), r(185), r(200), r(400), r(630)]})()""")
