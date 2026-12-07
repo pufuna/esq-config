@@ -365,6 +365,7 @@
         if ([7, 9].includes(i)) { M.add(i, 526, 34, 562, 66); put(pg[i], String(i), 534.7, 54.4, 13, { f: 'R', c: TEAL }); }
         else { M.add(i, 36, 40, 64, 70); put(pg[i], String(i), 54.9, 55.4, 13, { f: 'R', c: TEAL, a: 'c', ang: 90 }); }
       }
+      if (window.TkpManager) window.TkpManager.draw(pg[19], F);          // «Наши клиенты»: менеджер проекта (tkpmgr.js)
       M.apply();
       if (window.PdfScrub) await window.PdfScrub.scrub(doc);            // скрытое содержимое шаблона и чертежей — из файла (pdfscrub.js)
       const out = await doc.save();
